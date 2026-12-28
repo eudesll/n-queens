@@ -1,4 +1,4 @@
-name: Deploy ao GitHub Pages
+name: Build e publicar no GitHub Pages
 
 on:
   push:
@@ -6,17 +6,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,17 +26,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publicar dist/ na branch gh-pages
+        run: |
+          rm -rf /tmp/n-queens-pages
+          mkdir -p /tmp/n-queens-pages
+          cp -r dist/. /tmp/n-queens-pages/
+          touch /tmp/n-queens-pages/.nojekyll
+          git -C /tmp/n-queens-pages init -b gh-pages
+          git -C /tmp/n-queens-pages config user.name "github-actions[bot]"
+          git -C /tmp/n-queens-pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C /tmp/n-queens-pages config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -C /tmp/n-queens-pages remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -C /tmp/n-queens-pages add -A
+          git -C /tmp/n-queens-pages commit -m "deploy: build de ${GITHUB_SHA::7}"
+          git -C /tmp/n-queens-pages push --force origin gh-pages

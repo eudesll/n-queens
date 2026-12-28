@@ -29,7 +29,7 @@ npm run build     # typecheck + build em dist/
 npm run preview   # preview do build
 ```
 
-A publicação no GitHub Pages é feita automaticamente pelo workflow `.github/workflows/deploy.yml` a cada push em `main`/`master` (é preciso habilitar **Settings → Pages → Source: GitHub Actions** no repositório).
+A publicação no GitHub Pages é feita automaticamente pelo workflow `.github/workflows/deploy.yml`: a cada push em `main`/`master` ele roda os testes, gera `dist/` e publica o resultado na branch `gh-pages` (fonte do Pages em **Settings → Pages → Source: gh-pages branch**). O site fica disponível em `https://<usuario>.github.io/n-queens/`.
 
 ## Atalhos
 
