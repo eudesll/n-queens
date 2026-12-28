@@ -1,32 +1,121 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Visualização passo a passo de algoritmos para o problema das N-Rainhas." />
+    <title>N-Queens Lab</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1>N-Queens Lab</h1>
+        <p>Observe como diferentes algoritmos resolvem o problema das N-Rainhas, passo a passo.</p>
+      </div>
+      <div class="status" id="status" role="status">Pronto</div>
+    </header>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <title>N-Queens</title>
+    <main class="layout">
+      <section class="stage" aria-label="Tabuleiro e reprodução">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="board" aria-label="Tabuleiro das N-Rainhas"></canvas>
+          <div class="stage-badge" id="stage-badge">Backtracking · N = 12</div>
+        </div>
 
-  <link href="https://fonts.googleapis.com/css?family=Corben" rel="stylesheet">
-  <link href="resources/css/main.css" rel="stylesheet" />
-</head>
+        <div class="timeline-row">
+          <span class="mono" id="step-current">0</span>
+          <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Navegar pelos passos" />
+          <span class="mono" id="step-total">0</span>
+        </div>
 
-<body>
-  <div class="container">
-    <canvas id="n_queens"></canvas>
-  </div>
-  <div class="container">
-    <h1>N-Queens</h1>
-  </div>
+        <p class="step-message" id="step-message" aria-live="polite">
+          Escolha um algoritmo e clique em Resolver para começar.
+        </p>
+      </section>
 
-  <input id="cols_qtt" type="hidden" value="8" />
+      <aside class="panel">
+        <section class="card">
+          <h2>Configuração</h2>
 
-  <script type="text/javascript" src="resources/js/pieces/piece.js"></script>
-  <script type="text/javascript" src="resources/js/pieces/queen.js"></script>
-  <script type="text/javascript" src="resources/js/solvers/brute_force.js"></script>
-  <script type="text/javascript" src="resources/js/drawer.js"></script>
-  <script type="text/javascript" src="resources/js/board.js"></script>
-  <script type="text/javascript" src="resources/js/main.js"></script>
-</body>
+          <label class="field" for="algorithm">
+            <span>Algoritmo</span>
+            <select id="algorithm">
+              <option value="backtracking">Backtracking (bitmask)</option>
+              <option value="forward-checking">Forward checking + MRV</option>
+              <option value="min-conflicts" selected>Min-conflicts (N grande)</option>
+              <option value="brute-force">Força bruta (permutações)</option>
+            </select>
+          </label>
+          <p class="hint" id="algorithm-hint"></p>
 
+          <label class="field" for="n">
+            <span>Tamanho do tabuleiro (N)</span>
+            <div class="field-inline">
+              <input id="n" type="range" min="4" max="150" value="40" />
+              <output class="mono" id="n-value">40</output>
+            </div>
+          </label>
+
+          <label class="field" for="mode">
+            <span>Objetivo</span>
+            <select id="mode">
+              <option value="first" selected>Primeira solução</option>
+              <option value="all">Várias soluções (até 20)</option>
+            </select>
+          </label>
+
+          <button class="primary" id="run" type="button">Resolver</button>
+          <p class="hint" id="limit-note"></p>
+        </section>
+
+        <section class="card">
+          <h2>Reprodução</h2>
+          <div class="button-row">
+            <button id="play" type="button" disabled title="Reproduzir / pausar (Espaço)">▶ Reproduzir</button>
+            <button id="prev" type="button" disabled title="Passo anterior (←)">◀</button>
+            <button id="next" type="button" disabled title="Próximo passo (→)">▶</button>
+            <button id="reset" type="button" disabled title="Voltar ao início (R)">⟲</button>
+          </div>
+
+          <label class="field" for="speed">
+            <span>Velocidade</span>
+            <div class="field-inline">
+              <input id="speed" type="range" min="0" max="100" value="62" />
+              <output class="mono" id="speed-value">60 passos/s</output>
+            </div>
+          </label>
+        </section>
+
+        <section class="card">
+          <h2>Métricas</h2>
+          <div class="metrics" id="metrics">
+            <div class="metric"><span>Passos</span><strong class="mono" id="m-steps">0</strong></div>
+            <div class="metric"><span>Nós / tentativas</span><strong class="mono" id="m-nodes">0</strong></div>
+            <div class="metric"><span>Conflitos</span><strong class="mono" id="m-conflicts">0</strong></div>
+            <div class="metric"><span>Backtracks</span><strong class="mono" id="m-backtracks">0</strong></div>
+            <div class="metric"><span>Soluções</span><strong class="mono" id="m-solutions">0</strong></div>
+            <div class="metric"><span>Tempo de cálculo</span><strong class="mono" id="m-time">0 ms</strong></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Legenda</h2>
+          <ul class="legend">
+            <li><i class="swatch queen"></i>Rainha / posição estável</li>
+            <li><i class="swatch active"></i>Rainha em movimento</li>
+            <li><i class="swatch conflict"></i>Conflito ou tentativa inválida</li>
+            <li><i class="swatch candidate"></i>Coluna candidata (MRV)</li>
+            <li><i class="swatch solution"></i>Solução encontrada</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Soluções <span class="count" id="solutions-count">0</span></h2>
+          <div class="solutions" id="solutions">Nenhuma solução ainda.</div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>
