@@ -2,35 +2,53 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Visualização passo a passo de algoritmos para o problema das N-Rainhas." />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0d1117" />
     <title>N-Queens Lab</title>
   </head>
   <body>
     <header class="topbar">
       <div class="brand">
-        <h1>N-Queens Lab</h1>
-        <p>Observe como diferentes algoritmos resolvem o problema das N-Rainhas, passo a passo.</p>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 45 45" fill="currentColor">
+            <path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38.5,13.5 L 31,25 L 30.7,10.9 L 25.5,24.5 L 22.5,10 L 19.5,24.5 L 14.3,10.9 L 14,25 L 6.5,13.5 L 9,26 z M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 11,36 11,36 C 9.5,37.5 11,38.5 11,38.5 C 17.5,39.5 27.5,39.5 34,38.5 C 34,38.5 35.5,37.5 34,36 C 34,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 C 27.5,24.5 17.5,24.5 9,26 z" />
+            <circle cx="6" cy="12" r="2" /><circle cx="14" cy="9" r="2" />
+            <circle cx="22.5" cy="8" r="2" /><circle cx="31" cy="9" r="2" />
+            <circle cx="39" cy="12" r="2" />
+          </svg>
+        </span>
+        <div>
+          <h1>N-Queens Lab</h1>
+          <p>Observe como diferentes algoritmos resolvem o problema das N-Rainhas, passo a passo.</p>
+        </div>
       </div>
       <div class="status" id="status" role="status">Pronto</div>
     </header>
 
     <main class="layout">
       <section class="stage" aria-label="Tabuleiro e reprodução">
-        <div class="canvas-wrap" id="canvas-wrap">
-          <canvas id="board" aria-label="Tabuleiro das N-Rainhas"></canvas>
-          <div class="stage-badge" id="stage-badge">Backtracking · N = 12</div>
-        </div>
+        <div class="board-card">
+          <div class="board-header">
+            <span class="stage-badge" id="stage-badge">Backtracking · N = 8</span>
+            <span class="board-hint" id="board-hint">Passo a passo</span>
+          </div>
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="board" aria-label="Tabuleiro das N-Rainhas"></canvas>
+          </div>
 
-        <div class="timeline-row">
-          <span class="mono" id="step-current">0</span>
-          <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Navegar pelos passos" />
-          <span class="mono" id="step-total">0</span>
+          <div class="stage-controls">
+            <div class="timeline-row">
+              <span class="mono timeline-count" id="step-current">0</span>
+              <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Navegar pelos passos" />
+              <span class="mono timeline-count" id="step-total">0</span>
+            </div>
+            <p class="step-message" id="step-message" aria-live="polite">
+              Tabuleiro de xadrez 8×8 pronto. Escolha um algoritmo e clique em Resolver.
+            </p>
+          </div>
         </div>
-
-        <p class="step-message" id="step-message" aria-live="polite">
-          Escolha um algoritmo e clique em Resolver para começar.
-        </p>
       </section>
 
       <aside class="panel">
@@ -40,48 +58,69 @@
           <label class="field" for="algorithm">
             <span>Algoritmo</span>
             <select id="algorithm">
-              <option value="backtracking">Backtracking (bitmask)</option>
+              <option value="backtracking" selected>Backtracking (bitmask)</option>
               <option value="forward-checking">Forward checking + MRV</option>
-              <option value="min-conflicts" selected>Min-conflicts (N grande)</option>
+              <option value="min-conflicts">Min-conflicts (N grande)</option>
               <option value="brute-force">Força bruta (permutações)</option>
             </select>
           </label>
           <p class="hint" id="algorithm-hint"></p>
 
-          <label class="field" for="n">
-            <span>Tamanho do tabuleiro (N)</span>
+          <div class="field">
+            <span class="field-label">Tamanho do tabuleiro (N)</span>
             <div class="field-inline">
-              <input id="n" type="range" min="4" max="150" value="40" />
-              <output class="mono" id="n-value">40</output>
+              <input id="n" type="range" min="4" max="30" value="8" aria-label="Tamanho do tabuleiro" />
+              <output class="n-badge mono" id="n-value">8</output>
             </div>
-          </label>
+            <div class="presets" id="presets" role="group" aria-label="Tamanhos sugeridos">
+              <button type="button" data-n="4">4</button>
+              <button type="button" data-n="8" class="is-active">8</button>
+              <button type="button" data-n="12">12</button>
+              <button type="button" data-n="20">20</button>
+              <button type="button" data-n="40">40</button>
+              <button type="button" data-n="80">80</button>
+              <button type="button" data-n="150">150</button>
+            </div>
+          </div>
 
-          <label class="field" for="mode">
-            <span>Objetivo</span>
-            <select id="mode">
-              <option value="first" selected>Primeira solução</option>
-              <option value="all">Várias soluções (até 20)</option>
-            </select>
-          </label>
+          <div class="field">
+            <span class="field-label">Objetivo</span>
+            <div class="segmented" id="mode" role="group" aria-label="Objetivo da busca">
+              <button type="button" data-mode="first" class="is-active">Primeira solução</button>
+              <button type="button" data-mode="all">Várias soluções</button>
+            </div>
+          </div>
 
-          <button class="primary" id="run" type="button">Resolver</button>
-          <p class="hint" id="limit-note"></p>
+          <button class="primary" id="run" type="button">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+            <span id="run-label">Resolver</span>
+          </button>
+          <p class="hint limit-note" id="limit-note"></p>
         </section>
 
         <section class="card">
           <h2>Reprodução</h2>
           <div class="button-row">
-            <button id="play" type="button" disabled title="Reproduzir / pausar (Espaço)">▶ Reproduzir</button>
-            <button id="prev" type="button" disabled title="Passo anterior (←)">◀</button>
-            <button id="next" type="button" disabled title="Próximo passo (→)">▶</button>
-            <button id="reset" type="button" disabled title="Voltar ao início (R)">⟲</button>
+            <button id="play" type="button" disabled title="Reproduzir / pausar (Espaço)">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+              <span id="play-label">Reproduzir</span>
+            </button>
+            <button id="prev" type="button" disabled title="Passo anterior (←)" aria-label="Passo anterior">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5v13L7 12z" fill="currentColor" /></svg>
+            </button>
+            <button id="next" type="button" disabled title="Próximo passo (→)" aria-label="Próximo passo">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13l8-6.5z" fill="currentColor" /></svg>
+            </button>
+            <button id="reset" type="button" disabled title="Voltar ao início (R)" aria-label="Voltar ao início">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 0 6.4 9.9l-1.8-.8A5 5 0 1 1 12 7v3l4-4-4-4z" fill="currentColor" /></svg>
+            </button>
           </div>
 
           <label class="field" for="speed">
-            <span>Velocidade</span>
+            <span class="field-label">Velocidade</span>
             <div class="field-inline">
-              <input id="speed" type="range" min="0" max="100" value="62" />
-              <output class="mono" id="speed-value">60 passos/s</output>
+              <input id="speed" type="range" min="0" max="100" value="55" />
+              <output class="mono speed-badge" id="speed-value">40 passos/s</output>
             </div>
           </label>
         </section>
@@ -113,6 +152,10 @@
           <h2>Soluções <span class="count" id="solutions-count">0</span></h2>
           <div class="solutions" id="solutions">Nenhuma solução ainda.</div>
         </section>
+
+        <footer class="credits">
+          Peça da rainha: <a href="https://commons.wikimedia.org/wiki/File:Chess_qlt45.svg" target="_blank" rel="noopener noreferrer">Cburnett</a> (CC BY-SA 3.0)
+        </footer>
       </aside>
     </main>
 

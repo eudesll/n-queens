@@ -1,28 +1,51 @@
 import { conflictRows, setColumns } from '../core/board';
 import type { Step } from '../core/types';
+import { drawStauntonQueen } from './queenArt';
 
 export interface RenderView {
   n: number;
   board: Int16Array;
   step: Step | null;
   candidates?: bigint[];
-  /** Progresso (0..1) dentro do passo atual, usado para interpolar movimentos. */
+  /** Progresso (0..1) dentro do passo atual; 1 = estado final sem interpolação. */
   alpha: number;
   reducedMotion: boolean;
 }
 
 const COLORS = {
-  background: '#11161e',
-  light: '#eef2f7',
-  dark: '#c9d4e3',
-  grid: 'rgba(31, 41, 59, 0.25)',
-  queen: '#1f6feb',
-  queenStroke: '#0d3c8c',
-  active: '#e3a008',
-  conflict: '#e5484d',
-  candidate: '#8957e5',
-  solution: '#2ea043',
+  background: '#0d1117',
+  light: '#f2efe8',
+  dark: '#b9c8bf',
+  grid: 'rgba(30, 41, 59, 0.16)',
+  queen: '#ffffff',
+  queenStroke: '#1e293b',
+  active: '#fbbf24',
+  activeStroke: '#78350f',
+  conflict: '#f87171',
+  conflictStroke: '#7f1d1d',
+  candidate: '#7c3aed',
+  solution: '#4ade80',
+  solutionStroke: '#14532d',
+  ray: 'rgba(37, 99, 235, 0.34)',
+  rayConflict: 'rgba(239, 68, 68, 0.52)',
 };
+
+/** Mesma curva do token CSS --ease-out: cubic-bezier(0.23, 1, 0.32, 1). */
+function easeOutUI(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  const sampleX = (u: number) =>
+    3 * (1 - u) * (1 - u) * u * 0.23 + 3 * (1 - u) * u * u * 0.32 + u * u * u;
+  const sampleY = (u: number) =>
+    3 * (1 - u) * (1 - u) * u + 3 * (1 - u) * u * u + u * u * u;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 14; i++) {
+    const mid = (low + high) / 2;
+    if (sampleX(mid) < x) low = mid;
+    else high = mid;
+  }
+  return sampleY((low + high) / 2);
+}
 
 export class CanvasRenderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -53,7 +76,7 @@ export class CanvasRenderer {
     const ox = (width - size) / 2;
     const oy = (height - size) / 2;
     const cell = size / n;
-    const eased = view.reducedMotion ? 1 : 1 - Math.pow(1 - Math.min(1, Math.max(0, alpha)), 3);
+    const eased = view.reducedMotion ? 1 : easeOutUI(alpha);
     const kind = step?.kind;
     const solved = kind === 'solution';
 
@@ -63,33 +86,67 @@ export class CanvasRenderer {
     this.drawTiles(ox, oy, size, cell, n);
     if (view.candidates && n <= 16) this.drawCandidates(view.candidates, board, ox, oy, cell, n);
     if (step && step.row >= 0 && (kind === 'place' || kind === 'conflict' || kind === 'move')) {
-      this.drawRays(ox, oy, size, cell, n, step.row, step.col, kind === 'conflict');
+      this.drawRays(ox, oy, size, cell, n, step.row, step.col, kind === 'conflict', eased);
+    }
+    if (kind === 'move' && step && step.col >= 0 && step.prevCol >= 0) {
+      this.drawMoveTrail(ox, oy, cell, step.row, step.prevCol, step.col, eased);
     }
     if (kind === 'conflict' && step && step.row >= 0) {
-      this.highlightConflictCell(ox, oy, cell, step.row, step.col);
+      this.highlightConflictCell(ox, oy, cell, step.row, step.col, eased);
     }
 
     const badRows = solved ? null : conflictRows(board);
-    const animatedRow = (kind === 'place' || kind === 'move' || kind === 'remove' || kind === 'conflict') ? step?.row ?? -1 : -1;
+    const animatedRow = kind === 'place' || kind === 'move' || kind === 'remove' || kind === 'conflict'
+      ? step?.row ?? -1
+      : -1;
 
     for (let row = 0; row < n; row++) {
       const col = board[row];
       if (col < 0 || row === animatedRow) continue;
       const cx = ox + (col + 0.5) * cell;
       const cy = oy + (row + 0.5) * cell;
-      const color = solved ? COLORS.solution : badRows?.[row] ? COLORS.conflict : COLORS.queen;
-      this.drawQueen(cx, cy, cell, color, 1, 1);
+      const settled = solved
+        ? this.solutionSettle(row, n, alpha, view.reducedMotion)
+        : { scale: 1, opacity: 1 };
+      const color = solved
+        ? COLORS.solution
+        : badRows?.[row]
+          ? COLORS.conflict
+          : COLORS.queen;
+      const stroke = solved
+        ? COLORS.solutionStroke
+        : badRows?.[row]
+          ? COLORS.conflictStroke
+          : COLORS.queenStroke;
+      this.drawPiece(cx, cy, cell, {
+        fill: color,
+        stroke,
+        opacity: settled.opacity,
+        scale: settled.scale,
+      }, badRows?.[row] === 1 && !view.reducedMotion ? 0.35 + 0.25 * (1 - eased) : 0);
     }
 
     if (step && animatedRow >= 0) {
-      this.drawAnimatedPiece(step, step.kind, eased, ox, oy, cell, solved);
+      this.drawAnimatedPiece(step, step.kind, eased, ox, oy, cell, view.reducedMotion);
     }
 
     if (solved) {
+      ctx.save();
       ctx.strokeStyle = COLORS.solution;
-      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.4 + 0.6 * eased;
+      ctx.lineWidth = Math.max(2, cell * 0.06);
       ctx.strokeRect(ox + 1.5, oy + 1.5, size - 3, size - 3);
+      ctx.restore();
     }
+  }
+
+  /** Onda curta e não uniforme quando uma solução é encontrada (momento raro). */
+  private solutionSettle(row: number, n: number, alpha: number, reducedMotion: boolean): { scale: number; opacity: number } {
+    if (reducedMotion || alpha >= 1) return { scale: 1, opacity: 1 };
+    const delay = (row / Math.max(1, n - 1)) * 0.18;
+    const progress = Math.min(1, Math.max(0, (alpha - delay) / (1 - delay)));
+    const eased = easeOutUI(progress);
+    return { scale: 0.92 + 0.08 * eased, opacity: 0.35 + 0.65 * eased };
   }
 
   private drawTiles(ox: number, oy: number, size: number, cell: number, n: number): void {
@@ -131,13 +188,19 @@ export class CanvasRenderer {
   ): void {
     const { ctx } = this;
     if (cell < 10) return;
-    ctx.fillStyle = COLORS.candidate;
-    const radius = Math.max(2, cell * 0.11);
+    const radius = Math.max(2, cell * 0.1);
     for (let row = 0; row < n; row++) {
       if (board[row] >= 0) continue;
       for (const col of setColumns(domains[row] ?? 0n)) {
+        const cx = ox + (col + 0.5) * cell;
+        const cy = oy + (row + 0.5) * cell;
+        ctx.fillStyle = 'rgba(124, 58, 237, 0.14)';
         ctx.beginPath();
-        ctx.arc(ox + (col + 0.5) * cell, oy + (row + 0.5) * cell, radius, 0, Math.PI * 2);
+        ctx.arc(cx, cy, radius * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = COLORS.candidate;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -152,6 +215,7 @@ export class CanvasRenderer {
     row: number,
     col: number,
     isConflict: boolean,
+    eased: number,
   ): void {
     if (col < 0) return;
     const { ctx } = this;
@@ -161,8 +225,9 @@ export class CanvasRenderer {
     ctx.beginPath();
     ctx.rect(ox, oy, size, size);
     ctx.clip();
-    ctx.strokeStyle = isConflict ? 'rgba(229, 72, 77, 0.55)' : 'rgba(31, 111, 235, 0.38)';
-    ctx.lineWidth = Math.max(1, cell * 0.06);
+    ctx.globalAlpha = 0.45 + 0.55 * eased;
+    ctx.strokeStyle = isConflict ? COLORS.rayConflict : COLORS.ray;
+    ctx.lineWidth = Math.max(1, cell * 0.055);
     ctx.beginPath();
     ctx.moveTo(ox, centerY);
     ctx.lineTo(ox + size, centerY);
@@ -197,17 +262,52 @@ export class CanvasRenderer {
     ctx.restore();
   }
 
-  private highlightConflictCell(ox: number, oy: number, cell: number, row: number, col: number): void {
+  private drawMoveTrail(
+    ox: number,
+    oy: number,
+    cell: number,
+    row: number,
+    prevCol: number,
+    col: number,
+    eased: number,
+  ): void {
+    const { ctx } = this;
+    const y = oy + (row + 0.5) * cell;
+    const from = ox + (prevCol + 0.5) * cell;
+    const to = ox + (col + 0.5) * cell;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.lineWidth = Math.max(1.5, cell * 0.07);
+    ctx.lineCap = 'round';
+    ctx.setLineDash([Math.max(3, cell * 0.14), Math.max(3, cell * 0.12)]);
+    ctx.globalAlpha = 1 - 0.4 * eased;
+    ctx.beginPath();
+    ctx.moveTo(from, y);
+    ctx.lineTo(to, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private highlightConflictCell(
+    ox: number,
+    oy: number,
+    cell: number,
+    row: number,
+    col: number,
+    eased: number,
+  ): void {
     if (col < 0) return;
     const { ctx } = this;
-    ctx.fillStyle = 'rgba(229, 72, 77, 0.32)';
-    ctx.fillRect(ox + col * cell, oy + row * cell, cell, cell);
+    const x = ox + col * cell;
+    const y = oy + row * cell;
+    ctx.save();
+    ctx.fillStyle = `rgba(248, 113, 113, ${0.24 + 0.14 * (1 - eased)})`;
+    ctx.fillRect(x, y, cell, cell);
     if (cell >= 14) {
-      ctx.strokeStyle = COLORS.conflict;
-      ctx.lineWidth = Math.max(2, cell * 0.08);
-      const pad = cell * 0.26;
-      const x = ox + col * cell;
-      const y = oy + row * cell;
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = Math.max(2, cell * 0.075);
+      ctx.lineCap = 'round';
+      const pad = cell * 0.28;
       ctx.beginPath();
       ctx.moveTo(x + pad, y + pad);
       ctx.lineTo(x + cell - pad, y + cell - pad);
@@ -215,6 +315,7 @@ export class CanvasRenderer {
       ctx.lineTo(x + pad, y + cell - pad);
       ctx.stroke();
     }
+    ctx.restore();
   }
 
   private drawAnimatedPiece(
@@ -224,85 +325,78 @@ export class CanvasRenderer {
     ox: number,
     oy: number,
     cell: number,
-    solved: boolean,
+    reducedMotion: boolean,
   ): void {
     const row = step.row;
     if (kind === 'remove') {
-      this.drawQueen(
-        ox + (step.col + 0.5) * cell,
-        oy + (row + 0.5) * cell,
-        cell,
-        COLORS.conflict,
-        1 - 0.4 * eased,
-        1 - eased,
-      );
+      this.drawPiece(ox + (step.col + 0.5) * cell, oy + (row + 0.5) * cell, cell, {
+        fill: COLORS.conflict,
+        stroke: COLORS.conflictStroke,
+        opacity: 1 - eased,
+        scale: 1 - 0.08 * eased,
+      });
       return;
     }
     if (kind === 'conflict') {
       if (step.col >= 0) {
-        this.drawQueen(
-          ox + (step.col + 0.5) * cell,
-          oy + (row + 0.5) * cell,
-          cell,
-          COLORS.conflict,
-          0.85,
-          0.75,
-        );
+        this.drawPiece(ox + (step.col + 0.5) * cell, oy + (row + 0.5) * cell, cell, {
+          fill: COLORS.conflict,
+          stroke: COLORS.conflictStroke,
+          opacity: 0.5 + 0.35 * (1 - eased),
+          scale: 0.94,
+        });
       }
       return;
     }
     const fromCol = kind === 'move' ? step.prevCol : step.col;
     const col = fromCol + (step.col - fromCol) * eased;
-    const color = solved ? COLORS.solution : kind === 'place' || kind === 'move' ? COLORS.active : COLORS.queen;
-    const scale = kind === 'place' ? 0.55 + 0.45 * eased : 1;
-    const opacity = kind === 'place' ? 0.35 + 0.65 * eased : 1;
-    this.drawQueen(ox + (col + 0.5) * cell, oy + (row + 0.5) * cell, cell, color, scale, opacity);
+    const lift = !reducedMotion && kind === 'move' ? -Math.sin(Math.PI * eased) * cell * 0.06 : 0;
+    const isPlace = kind === 'place';
+    this.drawPiece(
+      ox + (col + 0.5) * cell,
+      oy + (row + 0.5) * cell + lift,
+      cell,
+      {
+        fill: isPlace || kind === 'move' ? COLORS.active : COLORS.queen,
+        stroke: isPlace || kind === 'move' ? COLORS.activeStroke : COLORS.queenStroke,
+        opacity: isPlace ? 0.15 + 0.85 * eased : 1,
+        scale: isPlace ? 0.92 + 0.08 * eased : 1 + (kind === 'move' ? 0.03 * Math.sin(Math.PI * eased) : 0),
+      },
+    );
   }
 
-  private drawQueen(
+  private drawPiece(
     cx: number,
     cy: number,
     cell: number,
-    color: string,
-    scale: number,
-    opacity: number,
+    style: { fill: string; stroke: string; opacity: number; scale: number },
+    conflictRingAlpha = 0,
   ): void {
-    const { ctx } = this;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
-
-    if (cell < 16) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.max(1.4, cell * 0.34 * scale), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+    if (cell >= 17) {
+      drawStauntonQueen(this.ctx, cx, cy, cell * 0.88, style, true);
+      if (conflictRingAlpha > 0) {
+        const { ctx } = this;
+        ctx.save();
+        ctx.globalAlpha = conflictRingAlpha;
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = Math.max(1.5, cell * 0.055);
+        ctx.beginPath();
+        ctx.arc(cx, cy, cell * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       return;
     }
-
-    const s = cell * 0.82 * scale;
-    ctx.translate(cx, cy);
-    ctx.fillStyle = color;
-    ctx.strokeStyle = COLORS.queenStroke;
-    ctx.lineWidth = Math.max(0.8, s * 0.035);
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, style.opacity));
+    ctx.fillStyle = style.fill;
+    ctx.strokeStyle = style.stroke;
+    ctx.lineWidth = Math.max(0.8, cell * 0.1);
     ctx.beginPath();
-    ctx.moveTo(-0.34 * s, 0.24 * s);
-    ctx.lineTo(0.34 * s, 0.24 * s);
-    ctx.lineTo(0.40 * s, -0.18 * s);
-    ctx.lineTo(0.20 * s, -0.02 * s);
-    ctx.lineTo(0, -0.30 * s);
-    ctx.lineTo(-0.20 * s, -0.02 * s);
-    ctx.lineTo(-0.40 * s, -0.18 * s);
-    ctx.closePath();
+    ctx.arc(cx, cy, Math.max(1.4, cell * 0.36 * style.scale), 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    ctx.fillRect(-0.36 * s, 0.26 * s, 0.72 * s, 0.09 * s);
-    for (const [bx, by] of [[-0.40, -0.22], [0, -0.34], [0.40, -0.22]]) {
-      ctx.beginPath();
-      ctx.arc(bx * s, by * s, 0.055 * s, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.restore();
   }
 }

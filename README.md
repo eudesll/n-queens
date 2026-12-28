@@ -1,6 +1,6 @@
 # N-Queens Lab
 
-Visualização interativa, passo a passo, da resolução do problema das N-Rainhas com múltiplos algoritmos. Roda inteiramente no navegador e é publicado no GitHub Pages.
+Visualização interativa, passo a passo, da resolução do problema das N-Rainhas com múltiplos algoritmos. O padrão é o tabuleiro clássico de xadrez (8×8), com backtracking; para N grande, o algoritmo min-conflicts resolve até N = 150. Roda inteiramente no navegador e é publicado no GitHub Pages.
 
 ## Algoritmos
 
@@ -34,3 +34,7 @@ A publicação no GitHub Pages é feita automaticamente pelo workflow `.github/w
 ## Atalhos
 
 `Espaço` reproduz/pausa · `←` / `→` passo anterior/próximo · `R` volta ao início.
+
+## Créditos
+
+A geometria da peça da rainha (rainha Staunton) é adaptada de [Chess qlt45.svg](https://commons.wikimedia.org/wiki/File:Chess_qlt45.svg), de Cburnett, sob licença [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

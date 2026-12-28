@@ -20,10 +20,13 @@ const ui = {
   algorithmHint: el<HTMLParagraphElement>('algorithm-hint'),
   n: el<HTMLInputElement>('n'),
   nValue: el<HTMLOutputElement>('n-value'),
-  mode: el<HTMLSelectElement>('mode'),
+  presets: el<HTMLDivElement>('presets'),
+  mode: el<HTMLDivElement>('mode'),
   run: el<HTMLButtonElement>('run'),
+  runLabel: el<HTMLSpanElement>('run-label'),
   limitNote: el<HTMLParagraphElement>('limit-note'),
   play: el<HTMLButtonElement>('play'),
+  playLabel: el<HTMLSpanElement>('play-label'),
   prev: el<HTMLButtonElement>('prev'),
   next: el<HTMLButtonElement>('next'),
   reset: el<HTMLButtonElement>('reset'),
@@ -60,31 +63,53 @@ let accumulator = 0;
 let lastFrame = 0;
 let dirty = true;
 let renderedSolutionCount = -1;
+let selectedMode: 'first' | 'all' = 'first';
 
 function setStatus(state: 'idle' | 'running' | 'ready' | 'limit' | 'error', text: string): void {
   ui.status.dataset.state = state;
   ui.status.textContent = text;
 }
 
+function currentSolver(): SolverId {
+  return ui.algorithm.value as SolverId;
+}
+
 function syncConfigUI(): void {
-  const id = ui.algorithm.value as SolverId;
-  const info = SOLVERS[id];
+  const info = SOLVERS[currentSolver()];
   ui.algorithmHint.textContent = info.description;
   ui.n.max = String(info.maxN);
   if (Number(ui.n.value) > info.maxN) ui.n.value = String(info.maxN);
-  ui.nValue.value = ui.n.value;
-  ui.mode.disabled = !info.supportsAllSolutions;
-  if (!info.supportsAllSolutions) ui.mode.value = 'first';
+  const n = Number(ui.n.value);
+  ui.nValue.value = String(n);
+  ui.badge.textContent = `${info.label} · N = ${n}`;
+
+  for (const button of ui.presets.querySelectorAll<HTMLButtonElement>('button[data-n]')) {
+    const preset = Number(button.dataset.n);
+    button.disabled = preset > info.maxN;
+    button.classList.toggle('is-active', preset === n);
+  }
+  for (const button of ui.mode.querySelectorAll<HTMLButtonElement>('button[data-mode]')) {
+    const mode = button.dataset.mode as 'first' | 'all';
+    button.disabled = mode === 'all' && !info.supportsAllSolutions;
+    button.classList.toggle('is-active', mode === selectedMode);
+  }
+  if (!info.supportsAllSolutions) selectedMode = 'first';
   ui.limitNote.textContent = `Limite deste algoritmo: N ≤ ${info.maxN}. Máximo de 400.000 passos por execução.`;
-  ui.badge.textContent = `${info.label} · N = ${ui.n.value}`;
 }
 
 function syncControls(): void {
   const computing = cancelRun !== null;
   const hasSteps = player.total > 0;
-  ui.run.textContent = computing ? 'Cancelar' : 'Resolver';
+  ui.run.dataset.cancel = String(computing);
+  ui.runLabel.textContent = computing ? 'Cancelar' : 'Resolver';
+  ui.run.querySelector('.btn-icon')!.innerHTML = computing
+    ? '<path d="M7 7h10v10H7z" fill="currentColor" />'
+    : '<path d="M8 5.5v13l10-6.5z" fill="currentColor" />';
   ui.play.disabled = !hasSteps;
-  ui.play.textContent = playing ? '❚❚ Pausar' : '▶ Reproduzir';
+  ui.playLabel.textContent = playing ? 'Pausar' : 'Reproduzir';
+  ui.play.querySelector('.btn-icon')!.innerHTML = playing
+    ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />'
+    : '<path d="M8 5.5v13l10-6.5z" fill="currentColor" />';
   ui.prev.disabled = !hasSteps || player.position === 0;
   ui.next.disabled = !hasSteps || player.position >= player.total;
   ui.reset.disabled = !hasSteps || player.position === 0;
@@ -103,7 +128,9 @@ function syncMetrics(): void {
   ui.mBacktracks.textContent = fmt(m.backtracks);
   ui.mSolutions.textContent = fmt(m.solutions);
   ui.mTime.textContent = fmtTime(m.elapsedMs);
-  ui.stepMessage.textContent = player.current?.message ?? 'Estado inicial. Clique em Reproduzir ou avance passo a passo.';
+  const step = player.current;
+  ui.stepMessage.textContent = step?.message ?? 'Estado inicial. Clique em Reproduzir ou avance passo a passo.';
+  ui.stepMessage.dataset.kind = step?.kind ?? 'idle';
 }
 
 function syncSolutions(): void {
@@ -150,7 +177,8 @@ function applySummary(summary: RunSummary): void {
   } else if (summary.status === 'limit') {
     setStatus('limit', 'Limite de passos atingido');
   } else {
-    setStatus('ready', `${summary.metrics.solutions} solução(ões) · ${fmtTime(summary.metrics.elapsedMs)}`);
+    const count = summary.metrics.solutions;
+    setStatus('ready', `${fmt(count)} ${count === 1 ? 'solução' : 'soluções'} · ${fmtTime(summary.metrics.elapsedMs)}`);
   }
   ui.limitNote.textContent =
     summary.status === 'limit'
@@ -158,13 +186,19 @@ function applySummary(summary: RunSummary): void {
       : `Concluído em ${fmt(summary.stepCount)} passos (${fmtTime(summary.metrics.elapsedMs)} de cálculo no worker).`;
 }
 
-function startOrCancel(): void {
+function stopCurrentRun(message: string): void {
   if (cancelRun) {
     cancelRun();
     cancelRun = null;
     playing = false;
     accumulator = 0;
-    setStatus('idle', 'Execução interrompida');
+    setStatus('idle', message);
+  }
+}
+
+function startOrCancel(): void {
+  if (cancelRun) {
+    stopCurrentRun('Execução interrompida');
     syncControls();
     dirty = true;
     return;
@@ -172,8 +206,8 @@ function startOrCancel(): void {
 
   const nextConfig = normalizeConfig({
     n: Number(ui.n.value),
-    solver: ui.algorithm.value as SolverId,
-    mode: ui.mode.value as 'first' | 'all',
+    solver: currentSolver(),
+    mode: selectedMode,
     seed: 12345,
   });
   config = nextConfig;
@@ -266,7 +300,8 @@ function frame(now: number): void {
       board: player.board,
       step: player.current,
       candidates: player.currentCandidates,
-      alpha: playing ? Math.min(1, accumulator / duration) : 1,
+      // Passos por teclado/scrub são instantâneos; a interpolação existe só na reprodução.
+      alpha: playing && !reducedMotionQuery.matches ? Math.min(1, accumulator / duration) : 1,
       reducedMotion: reducedMotionQuery.matches,
     });
     dirty = false;
@@ -288,38 +323,33 @@ ui.timeline.addEventListener('input', () => {
   dirty = true;
 });
 ui.algorithm.addEventListener('change', () => {
-  if (cancelRun) {
-    cancelRun();
-    cancelRun = null;
-    playing = false;
-    setStatus('idle', 'Pronto');
-  }
+  stopCurrentRun('Pronto');
   player.reset(Number(ui.n.value));
   renderedSolutionCount = -1;
   syncConfigUI();
   syncAll();
 });
 ui.n.addEventListener('input', () => {
-  if (cancelRun) {
-    cancelRun();
-    cancelRun = null;
-    playing = false;
-    setStatus('idle', 'Pronto');
-  }
+  stopCurrentRun('Pronto');
   player.reset(Number(ui.n.value));
   renderedSolutionCount = -1;
   syncConfigUI();
   syncAll();
 });
-ui.mode.addEventListener('change', () => {
-  if (cancelRun) {
-    cancelRun();
-    cancelRun = null;
-    playing = false;
-    setStatus('idle', 'Pronto');
-  }
+ui.presets.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-n]');
+  if (!button || button.disabled) return;
+  ui.n.value = button.dataset.n!;
+  ui.n.dispatchEvent(new Event('input', { bubbles: true }));
+});
+ui.mode.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
+  if (!button || button.disabled) return;
+  selectedMode = button.dataset.mode as 'first' | 'all';
+  stopCurrentRun('Pronto');
   player.reset(Number(ui.n.value));
   renderedSolutionCount = -1;
+  syncConfigUI();
   syncAll();
 });
 ui.speed.addEventListener('input', syncControls);
