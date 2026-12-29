@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="Step-by-step visualization of algorithms for the N-Queens problem." />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0d1117" />
+    <title>N-Queens</title>
+    <script type="module" crossorigin src="./assets/index-B2j5d6Qf.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-vwzM8uSv.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 45 45" fill="currentColor">
+            <path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38.5,13.5 L 31,25 L 30.7,10.9 L 25.5,24.5 L 22.5,10 L 19.5,24.5 L 14.3,10.9 L 14,25 L 6.5,13.5 L 9,26 z M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 11,36 11,36 C 9.5,37.5 11,38.5 11,38.5 C 17.5,39.5 27.5,39.5 34,38.5 C 34,38.5 35.5,37.5 34,36 C 34,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 C 27.5,24.5 17.5,24.5 9,26 z" />
+            <circle cx="6" cy="12" r="2" /><circle cx="14" cy="9" r="2" />
+            <circle cx="22.5" cy="8" r="2" /><circle cx="31" cy="9" r="2" />
+            <circle cx="39" cy="12" r="2" />
+          </svg>
+        </span>
+        <div>
+          <h1>N-Queens</h1>
+          <p>Watch different algorithms solve the N-Queens problem, one step at a time.</p>
+        </div>
+      </div>
+      <div class="status" id="status" role="status">Ready</div>
+    </header>
+
+    <main class="layout">
+      <section class="stage" aria-label="Board and playback">
+        <div class="board-card">
+          <div class="board-header">
+            <span class="stage-badge" id="stage-badge">Backtracking · N = 8</span>
+            <span class="board-hint" id="board-hint">Step by step</span>
+          </div>
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="board" aria-label="N-Queens board"></canvas>
+          </div>
+
+          <div class="stage-controls">
+            <div class="timeline-row">
+              <span class="mono timeline-count" id="step-current">0</span>
+              <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Scrub through steps" />
+              <span class="mono timeline-count" id="step-total">0</span>
+            </div>
+            <p class="step-message" id="step-message" aria-live="polite">
+              Standard 8×8 chessboard ready. Choose an algorithm and click Solve.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <section class="card">
+          <h2>Settings</h2>
+
+          <label class="field" for="algorithm">
+            <span>Algorithm</span>
+            <select id="algorithm">
+              <option value="backtracking" selected>Backtracking (bitmask)</option>
+              <option value="forward-checking">Forward checking + MRV</option>
+              <option value="min-conflicts">Min-conflicts (large N)</option>
+              <option value="brute-force">Brute force (permutations)</option>
+            </select>
+          </label>
+          <p class="hint" id="algorithm-hint"></p>
+
+          <div class="field">
+            <span class="field-label">Board size (N)</span>
+            <div class="field-inline">
+              <input id="n" type="range" min="4" max="30" value="8" aria-label="Board size" />
+              <output class="n-badge mono" id="n-value">8</output>
+            </div>
+            <div class="presets" id="presets" role="group" aria-label="Suggested sizes">
+              <button type="button" data-n="4">4</button>
+              <button type="button" data-n="8" class="is-active">8</button>
+              <button type="button" data-n="12">12</button>
+              <button type="button" data-n="20">20</button>
+              <button type="button" data-n="40">40</button>
+              <button type="button" data-n="80">80</button>
+              <button type="button" data-n="150">150</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Goal</span>
+            <div class="segmented" id="mode" role="group" aria-label="Search goal">
+              <button type="button" data-mode="first" class="is-active">First solution</button>
+              <button type="button" data-mode="all">Multiple solutions</button>
+            </div>
+          </div>
+
+          <button class="primary" id="run" type="button">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+            <span id="run-label">Solve</span>
+          </button>
+          <p class="hint limit-note" id="limit-note"></p>
+        </section>
+
+        <section class="card">
+          <h2>Playback</h2>
+          <div class="button-row">
+            <button id="play" type="button" disabled title="Play / pause (Space)">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor" /></svg>
+              <span id="play-label">Play</span>
+            </button>
+            <button id="prev" type="button" disabled title="Previous step (←)" aria-label="Previous step">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5v13L7 12z" fill="currentColor" /></svg>
+            </button>
+            <button id="next" type="button" disabled title="Next step (→)" aria-label="Next step">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13l8-6.5z" fill="currentColor" /></svg>
+            </button>
+            <button id="reset" type="button" disabled title="Back to start (R)" aria-label="Back to start">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 0 6.4 9.9l-1.8-.8A5 5 0 1 1 12 7v3l4-4-4-4z" fill="currentColor" /></svg>
+            </button>
+          </div>
+
+          <label class="field" for="speed">
+            <span class="field-label">Speed</span>
+            <div class="field-inline">
+              <input id="speed" type="range" min="0" max="100" value="55" />
+              <output class="mono speed-badge" id="speed-value">40 steps/s</output>
+            </div>
+          </label>
+        </section>
+
+        <section class="card">
+          <h2>Metrics</h2>
+          <div class="metrics" id="metrics">
+            <div class="metric"><span>Steps</span><strong class="mono" id="m-steps">0</strong></div>
+            <div class="metric"><span>Nodes / attempts</span><strong class="mono" id="m-nodes">0</strong></div>
+            <div class="metric"><span>Conflicts</span><strong class="mono" id="m-conflicts">0</strong></div>
+            <div class="metric"><span>Backtracks</span><strong class="mono" id="m-backtracks">0</strong></div>
+            <div class="metric"><span>Solutions</span><strong class="mono" id="m-solutions">0</strong></div>
+            <div class="metric"><span>Compute time</span><strong class="mono" id="m-time">0 ms</strong></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Legend</h2>
+          <ul class="legend">
+            <li><i class="swatch queen"></i>Queen / stable position</li>
+            <li><i class="swatch active"></i>Queen in motion</li>
+            <li><i class="swatch conflict"></i>Conflict or invalid attempt</li>
+            <li><i class="swatch candidate"></i>Candidate column (MRV)</li>
+            <li><i class="swatch solution"></i>Solution found</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Solutions <span class="count" id="solutions-count">0</span></h2>
+          <div class="solutions" id="solutions">No solutions yet.</div>
+        </section>
+
+        <footer class="credits">
+          Queen piece: <a href="https://commons.wikimedia.org/wiki/File:Chess_qlt45.svg" target="_blank" rel="noopener noreferrer">Cburnett</a> (CC BY-SA 3.0)
+        </footer>
+      </aside>
+    </main>
+
+  </body>
+</html>
