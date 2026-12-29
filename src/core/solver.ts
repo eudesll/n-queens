@@ -42,8 +42,8 @@ export interface SolverRun {
 }
 
 /**
- * Cria um solver como gerador de passos. O mesmo código roda no Web Worker
- * (streaming em lotes) e nos testes (coleta síncrona), sem tocar no DOM.
+ * Creates a solver as a step generator. The same code runs in the Web Worker
+ * (streaming in batches) and in tests (synchronous collection), without touching the DOM.
  */
 export function createSolver(config: SolverConfig): SolverRun {
   const ctx = createContext(config);
@@ -86,7 +86,7 @@ export function createSolver(config: SolverConfig): SolverRun {
   };
 }
 
-/** Utilidade para testes e execuções síncronas. */
+/** Helper for tests and synchronous execution. */
 export function runSolver(config: SolverConfig): { steps: Step[]; summary: RunSummary } {
   const run = createSolver(config);
   const collected: Step[] = [];

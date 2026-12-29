@@ -2,7 +2,7 @@ import { columnBit, copyBoard, diagDownBit, diagUpBit, emptyBoard } from '../boa
 import type { SolverContext } from '../solver';
 import type { Step } from '../types';
 
-/** Backtracking linha a linha com poda O(1) usando máscaras de bits. */
+/** Row-by-row backtracking with O(1) pruning using bitmasks. */
 export function* solveBacktracking(ctx: SolverContext): Generator<Step, void, void> {
   const { n, mode, maxSolutions } = ctx.config;
   const target = mode === 'first' ? 1 : maxSolutions;
@@ -24,7 +24,7 @@ export function* solveBacktracking(ctx: SolverContext): Generator<Step, void, vo
         col: -1,
         prevCol: -1,
         solution: snapshot,
-        message: `Solução #${ctx.metrics.solutions} encontrada após ${ctx.metrics.backtracks} backtracks.`,
+        message: `Solution #${ctx.metrics.solutions} found after ${ctx.metrics.backtracks} backtracks.`,
       });
       return;
     }
@@ -42,7 +42,7 @@ export function* solveBacktracking(ctx: SolverContext): Generator<Step, void, vo
           row,
           col,
           prevCol: -1,
-          message: `Linha ${row + 1}, coluna ${col + 1}: atacada por uma rainha já posicionada.`,
+          message: `Row ${row + 1}, column ${col + 1}: attacked by an already placed queen.`,
         });
         continue;
       }
@@ -56,7 +56,7 @@ export function* solveBacktracking(ctx: SolverContext): Generator<Step, void, vo
         row,
         col,
         prevCol: -1,
-        message: `Colocar rainha em (${row + 1}, ${col + 1}) e avançar para a linha ${row + 2}.`,
+        message: `Place queen at (${row + 1}, ${col + 1}) and move to row ${row + 2}.`,
       });
 
       yield* search(row + 1);
@@ -71,7 +71,7 @@ export function* solveBacktracking(ctx: SolverContext): Generator<Step, void, vo
         row,
         col,
         prevCol: -1,
-        message: `Desfazer (${row + 1}, ${col + 1}): não há continuações válidas.`,
+        message: `Undo (${row + 1}, ${col + 1}): no valid continuations.`,
       });
 
       if (ctx.metrics.solutions >= target) return;
@@ -86,6 +86,6 @@ export function* solveBacktracking(ctx: SolverContext): Generator<Step, void, vo
     row: -1,
     col: -1,
     prevCol: -1,
-    message: ctx.status === 'unsolvable' ? 'Não existe solução para este N.' : 'Busca concluída.',
+    message: ctx.status === 'unsolvable' ? 'No solution exists for this N.' : 'Search complete.',
   });
 }

@@ -11,31 +11,31 @@ export type StepKind =
   | 'done';
 
 export interface Metrics {
-  /** Decisões, tentativas ou iterações acumuladas. */
+  /** Accumulated decisions, attempts, or iterations. */
   nodes: number;
   backtracks: number;
   conflicts: number;
   solutions: number;
   restarts: number;
-  /** Tempo decorrido dentro do worker, em milissegundos. */
+  /** Elapsed time inside the worker, in milliseconds. */
   elapsedMs: number;
 }
 
 export interface Step {
   kind: StepKind;
-  /** Linha afetada; -1 quando não se aplica. */
+  /** Affected row; -1 when not applicable. */
   row: number;
-  /** Coluna de destino (ou a coluna removida, em 'remove'); -1 quando não se aplica. */
+  /** Destination column (or removed column, in 'remove'); -1 when not applicable. */
   col: number;
-  /** Coluna de origem em 'move'; -1 nos demais passos. */
+  /** Origin column in 'move'; -1 in all other steps. */
   prevCol: number;
   metrics: Metrics;
   message: string;
-  /** Domínios por linha (bit i = coluna i permitida); apenas em 'candidates' e N pequeno. */
+  /** Domains per row (bit i = column i allowed); only in 'candidates' and small N. */
   candidates?: bigint[];
-  /** Snapshot da solução; apenas em 'solution'. */
+  /** Solution snapshot; only in 'solution'. */
   solution?: Int16Array;
-  /** Tabuleiro completo para passos que substituem todo o estado (ex.: 'restart'). */
+  /** Full board for steps that replace the entire state (e.g. 'restart'). */
   board?: Int16Array;
   prevBoard?: Int16Array;
 }
@@ -70,7 +70,7 @@ export const SOLVERS: Record<SolverId, SolverInfo> = {
     id: 'backtracking',
     label: 'Backtracking (bitmask)',
     description:
-      'Percorre linha por linha, testando colunas livres e desfazendo a escolha quando encontra um conflito. Poda agressiva com máscaras de bits.',
+      'Goes row by row, trying open columns and undoing the choice on a conflict. Prunes aggressively with bitmasks.',
     maxN: 30,
     supportsAllSolutions: true,
   },
@@ -78,23 +78,23 @@ export const SOLVERS: Record<SolverId, SolverInfo> = {
     id: 'forward-checking',
     label: 'Forward checking + MRV',
     description:
-      'A cada rainha, reduz o conjunto de colunas candidatas das linhas restantes e escolhe sempre a linha mais restrita (MRV).',
+      'After each queen, narrows the candidate columns of remaining rows and picks the most constrained row (MRV).',
     maxN: 24,
     supportsAllSolutions: true,
   },
   'min-conflicts': {
     id: 'min-conflicts',
-    label: 'Min-conflicts (N grande)',
+    label: 'Min-conflicts (large N)',
     description:
-      'Busca local: mantém uma rainha por linha e move a rainha de uma linha conflitante para a coluna com menos conflitos, com reinícios aleatórios.',
+      'Local search: keeps one queen per row and moves a queen from a conflicting row to the lowest-cost column, with random restarts.',
     maxN: 150,
     supportsAllSolutions: false,
   },
   'brute-force': {
     id: 'brute-force',
-    label: 'Força bruta (permutações)',
+    label: 'Brute force (permutations)',
     description:
-      'Testa permutações de colunas (N!) e descarta as que têm diagonais em conflito. Ótimo para ver por que cresce tão rápido.',
+      'Tests column permutations (N!) and rejects those with diagonal conflicts. Great for seeing why it grows so fast.',
     maxN: 9,
     supportsAllSolutions: true,
   },

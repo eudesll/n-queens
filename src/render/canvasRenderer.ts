@@ -7,7 +7,7 @@ export interface RenderView {
   board: Int16Array;
   step: Step | null;
   candidates?: bigint[];
-  /** Progresso (0..1) dentro do passo atual; 1 = estado final sem interpolação. */
+  /** Progress (0..1) within the current step; 1 = final state with no interpolation. */
   alpha: number;
   reducedMotion: boolean;
 }
@@ -54,7 +54,7 @@ export class CanvasRenderer {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const context = canvas.getContext('2d', { alpha: false });
-    if (!context) throw new Error('Canvas 2D indisponível.');
+    if (!context) throw new Error('Canvas 2D is unavailable.');
     this.ctx = context;
     this.resize();
   }
@@ -140,7 +140,7 @@ export class CanvasRenderer {
     }
   }
 
-  /** Onda curta e não uniforme quando uma solução é encontrada (momento raro). */
+  /** Short, non-uniform wave when a solution is found (a rare moment). */
   private solutionSettle(row: number, n: number, alpha: number, reducedMotion: boolean): { scale: number; opacity: number } {
     if (reducedMotion || alpha >= 1) return { scale: 1, opacity: 1 };
     const delay = (row / Math.max(1, n - 1)) * 0.18;

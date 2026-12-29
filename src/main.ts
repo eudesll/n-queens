@@ -7,7 +7,7 @@ import { CanvasRenderer } from './render/canvasRenderer';
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
-  if (!node) throw new Error(`Elemento #${id} não encontrado.`);
+  if (!node) throw new Error(`Element #${id} not found.`);
   return node as T;
 }
 
@@ -46,7 +46,7 @@ const ui = {
   solutionsCount: el<HTMLSpanElement>('solutions-count'),
 };
 
-const numberFormat = new Intl.NumberFormat('pt-BR');
+const numberFormat = new Intl.NumberFormat('en-US');
 const fmt = (value: number): string => numberFormat.format(value);
 const fmtTime = (ms: number): string => ms < 1000 ? `${ms.toFixed(1)} ms` : `${(ms / 1000).toFixed(2)} s`;
 const stepsPerSecond = (): number => Math.round(Math.exp((Number(ui.speed.value) / 100) * Math.log(1200)));
@@ -94,19 +94,19 @@ function syncConfigUI(): void {
     button.classList.toggle('is-active', mode === selectedMode);
   }
   if (!info.supportsAllSolutions) selectedMode = 'first';
-  ui.limitNote.textContent = `Limite deste algoritmo: N ≤ ${info.maxN}. Máximo de 400.000 passos por execução.`;
+  ui.limitNote.textContent = `This algorithm supports N ≤ ${info.maxN}. Up to 400,000 steps per run.`;
 }
 
 function syncControls(): void {
   const computing = cancelRun !== null;
   const hasSteps = player.total > 0;
   ui.run.dataset.cancel = String(computing);
-  ui.runLabel.textContent = computing ? 'Cancelar' : 'Resolver';
+  ui.runLabel.textContent = computing ? 'Cancel' : 'Solve';
   ui.run.querySelector('.btn-icon')!.innerHTML = computing
     ? '<path d="M7 7h10v10H7z" fill="currentColor" />'
     : '<path d="M8 5.5v13l10-6.5z" fill="currentColor" />';
   ui.play.disabled = !hasSteps;
-  ui.playLabel.textContent = playing ? 'Pausar' : 'Reproduzir';
+  ui.playLabel.textContent = playing ? 'Pause' : 'Play';
   ui.play.querySelector('.btn-icon')!.innerHTML = playing
     ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />'
     : '<path d="M8 5.5v13l10-6.5z" fill="currentColor" />';
@@ -117,7 +117,7 @@ function syncControls(): void {
   ui.timeline.value = String(player.position);
   ui.stepCurrent.textContent = fmt(player.position);
   ui.stepTotal.textContent = fmt(player.total);
-  ui.speedValue.value = `${fmt(stepsPerSecond())} passos/s`;
+  ui.speedValue.value = `${fmt(stepsPerSecond())} steps/s`;
 }
 
 function syncMetrics(): void {
@@ -129,7 +129,7 @@ function syncMetrics(): void {
   ui.mSolutions.textContent = fmt(m.solutions);
   ui.mTime.textContent = fmtTime(m.elapsedMs);
   const step = player.current;
-  ui.stepMessage.textContent = step?.message ?? 'Estado inicial. Clique em Reproduzir ou avance passo a passo.';
+  ui.stepMessage.textContent = step?.message ?? 'Initial state. Press Play or step through manually.';
   ui.stepMessage.dataset.kind = step?.kind ?? 'idle';
 }
 
@@ -140,7 +140,7 @@ function syncSolutions(): void {
   ui.solutionsCount.textContent = String(solutions.length);
   ui.solutions.textContent = '';
   if (solutions.length === 0) {
-    ui.solutions.textContent = 'Nenhuma solução ainda.';
+    ui.solutions.textContent = 'No solutions yet.';
     return;
   }
   for (const solution of solutions) {
@@ -148,9 +148,9 @@ function syncSolutions(): void {
     button.type = 'button';
     button.className = 'solution-item';
     const label = document.createElement('span');
-    label.textContent = `Solução #${solution.index}`;
+    label.textContent = `Solution #${solution.index}`;
     const position = document.createElement('span');
-    position.textContent = `passo ${fmt(solution.stepIndex + 1)}`;
+    position.textContent = `step ${fmt(solution.stepIndex + 1)}`;
     button.append(label, position);
     button.addEventListener('click', () => {
       playing = false;
@@ -173,17 +173,17 @@ function syncAll(): void {
 
 function applySummary(summary: RunSummary): void {
   if (summary.status === 'unsolvable') {
-    setStatus('ready', 'Sem solução para este N');
+    setStatus('ready', 'No solution for this N');
   } else if (summary.status === 'limit') {
-    setStatus('limit', 'Limite de passos atingido');
+    setStatus('limit', 'Step limit reached');
   } else {
     const count = summary.metrics.solutions;
-    setStatus('ready', `${fmt(count)} ${count === 1 ? 'solução' : 'soluções'} · ${fmtTime(summary.metrics.elapsedMs)}`);
+    setStatus('ready', `${fmt(count)} ${count === 1 ? 'solution' : 'solutions'} · ${fmtTime(summary.metrics.elapsedMs)}`);
   }
   ui.limitNote.textContent =
     summary.status === 'limit'
-      ? 'Limite de 400.000 passos atingido. Use "Primeira solução", diminua N ou escolha outro algoritmo.'
-      : `Concluído em ${fmt(summary.stepCount)} passos (${fmtTime(summary.metrics.elapsedMs)} de cálculo no worker).`;
+      ? 'Reached the 400,000-step limit. Try "First solution", a smaller N, or another algorithm.'
+      : `Finished in ${fmt(summary.stepCount)} steps (${fmtTime(summary.metrics.elapsedMs)} of worker compute time).`;
 }
 
 function stopCurrentRun(message: string): void {
@@ -198,7 +198,7 @@ function stopCurrentRun(message: string): void {
 
 function startOrCancel(): void {
   if (cancelRun) {
-    stopCurrentRun('Execução interrompida');
+    stopCurrentRun('Run cancelled');
     syncControls();
     dirty = true;
     return;
@@ -300,7 +300,7 @@ function frame(now: number): void {
       board: player.board,
       step: player.current,
       candidates: player.currentCandidates,
-      // Passos por teclado/scrub são instantâneos; a interpolação existe só na reprodução.
+      // Keyboard and scrub steps are instant; interpolation only runs during playback.
       alpha: playing && !reducedMotionQuery.matches ? Math.min(1, accumulator / duration) : 1,
       reducedMotion: reducedMotionQuery.matches,
     });
@@ -323,14 +323,14 @@ ui.timeline.addEventListener('input', () => {
   dirty = true;
 });
 ui.algorithm.addEventListener('change', () => {
-  stopCurrentRun('Pronto');
+  stopCurrentRun('Ready');
   player.reset(Number(ui.n.value));
   renderedSolutionCount = -1;
   syncConfigUI();
   syncAll();
 });
 ui.n.addEventListener('input', () => {
-  stopCurrentRun('Pronto');
+  stopCurrentRun('Ready');
   player.reset(Number(ui.n.value));
   renderedSolutionCount = -1;
   syncConfigUI();
@@ -346,7 +346,7 @@ ui.mode.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
   if (!button || button.disabled) return;
   selectedMode = button.dataset.mode as 'first' | 'all';
-  stopCurrentRun('Pronto');
+  stopCurrentRun('Ready');
   player.reset(Number(ui.n.value));
   renderedSolutionCount = -1;
   syncConfigUI();

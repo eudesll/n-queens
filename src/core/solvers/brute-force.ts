@@ -2,7 +2,7 @@ import { copyBoard, emptyBoard, isSafePlacement } from '../board';
 import type { SolverContext } from '../solver';
 import type { Step } from '../types';
 
-/** Primeiro conflito em pares (r1 < r2); usado apenas para destacar a falha na validação final. */
+/** First conflicting pair (r1 < r2); used only to highlight a failed final validation. */
 function firstConflict(queens: Int16Array): [number, number] | null {
   for (let row = 0; row < queens.length; row++) {
     if (!isSafePlacement(queens, row, queens[row])) return [row, queens[row]];
@@ -11,8 +11,8 @@ function firstConflict(queens: Int16Array): [number, number] | null {
 }
 
 /**
- * Força bruta "pura": gera todas as permutações de colunas sem poda e
- * valida o tabuleiro completo apenas nas folhas. Mostra o custo de N!.
+ * Pure brute force: generates every column permutation without pruning and
+ * validates the full board only at the leaves. Shows the cost of N!.
  */
 export function* solveBruteForce(ctx: SolverContext): Generator<Step, void, void> {
   const { n, mode, maxSolutions } = ctx.config;
@@ -33,7 +33,7 @@ export function* solveBruteForce(ctx: SolverContext): Generator<Step, void, void
           row: conflict[0],
           col: conflict[1],
           prevCol: -1,
-          message: `Permutação ${ctx.metrics.nodes} inválida: rainhas em conflito.`,
+          message: `Permutation ${ctx.metrics.nodes} invalid: queens in conflict.`,
         });
         return;
       }
@@ -46,7 +46,7 @@ export function* solveBruteForce(ctx: SolverContext): Generator<Step, void, void
         col: -1,
         prevCol: -1,
         solution: snapshot,
-        message: `Solução #${ctx.metrics.solutions} após testar ${ctx.metrics.nodes} permutações.`,
+        message: `Solution #${ctx.metrics.solutions} after testing ${ctx.metrics.nodes} permutations.`,
       });
       return;
     }
@@ -60,7 +60,7 @@ export function* solveBruteForce(ctx: SolverContext): Generator<Step, void, void
         row,
         col,
         prevCol: -1,
-        message: `Permutação parcial: linha ${row + 1} ← coluna ${col + 1}.`,
+        message: `Partial permutation: row ${row + 1} ← column ${col + 1}.`,
       });
 
       yield* permute(row + 1);
@@ -73,7 +73,7 @@ export function* solveBruteForce(ctx: SolverContext): Generator<Step, void, void
         row,
         col,
         prevCol: -1,
-        message: `Liberar coluna ${col + 1} da linha ${row + 1}.`,
+        message: `Release column ${col + 1} of row ${row + 1}.`,
       });
 
       if (ctx.metrics.solutions >= target) return;
@@ -88,6 +88,6 @@ export function* solveBruteForce(ctx: SolverContext): Generator<Step, void, void
     row: -1,
     col: -1,
     prevCol: -1,
-    message: ctx.status === 'unsolvable' ? 'Nenhuma permutação válida.' : 'Busca concluída.',
+    message: ctx.status === 'unsolvable' ? 'No valid permutation found.' : 'Search complete.',
   });
 }

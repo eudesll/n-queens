@@ -33,12 +33,12 @@ export class SolverWorkerClient {
       }
     };
     this.worker.onerror = (event) => {
-      this.active?.handlers.onError(event.message || 'Erro no Web Worker.');
+      this.active?.handlers.onError(event.message || 'Web Worker error.');
       this.active = null;
     };
   }
 
-  /** Inicia uma resolução e devolve uma função para cancelá-la. */
+  /** Starts a solve and returns a function to cancel it. */
   run(config: SolverConfig, handlers: RunHandlers): () => void {
     const requestId = ++this.requestId;
     this.active = { requestId, handlers };

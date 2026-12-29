@@ -3,9 +3,9 @@ import type { SolverContext } from '../solver';
 import type { Step } from '../types';
 
 /**
- * Forward checking com heurística MRV (Minimum Remaining Values):
- * após cada posicionamento, remove colunas e diagonais atacadas dos domínios
- * das linhas ainda livres e escolhe a linha com menos opções.
+ * Forward checking with MRV (Minimum Remaining Values):
+ * after each placement, removes attacked columns and diagonals from the domains
+ * of unplaced rows and picks the row with the fewest options.
  */
 export function* solveForwardChecking(ctx: SolverContext): Generator<Step, void, void> {
   const { n, mode, maxSolutions } = ctx.config;
@@ -28,7 +28,7 @@ export function* solveForwardChecking(ctx: SolverContext): Generator<Step, void,
         col: -1,
         prevCol: -1,
         solution: snapshot,
-        message: `Solução #${ctx.metrics.solutions} encontrada por propagação de restrições.`,
+        message: `Solution #${ctx.metrics.solutions} found by constraint propagation.`,
       });
       return;
     }
@@ -51,7 +51,7 @@ export function* solveForwardChecking(ctx: SolverContext): Generator<Step, void,
         row: bestRow,
         col: -1,
         prevCol: -1,
-        message: `Linha ${bestRow + 1} ficou sem colunas candidatas: poda da ramificação.`,
+        message: `Row ${bestRow + 1} has no candidate columns: pruning this branch.`,
       });
       return;
     }
@@ -63,7 +63,7 @@ export function* solveForwardChecking(ctx: SolverContext): Generator<Step, void,
         col: -1,
         prevCol: -1,
         candidates: [...currentDomains],
-        message: `MRV escolhe a linha ${bestRow + 1}, com ${bestSize} coluna(s) candidata(s).`,
+        message: `MRV picks row ${bestRow + 1} with ${bestSize} candidate column(s).`,
       });
     }
 
@@ -85,7 +85,7 @@ export function* solveForwardChecking(ctx: SolverContext): Generator<Step, void,
         row: bestRow,
         col,
         prevCol: -1,
-        message: `Fixar (${bestRow + 1}, ${col + 1}) e propagar restrições às demais linhas.`,
+        message: `Place (${bestRow + 1}, ${col + 1}) and propagate constraints to the remaining rows.`,
       });
 
       yield* search(placed + 1, nextDomains);
@@ -97,7 +97,7 @@ export function* solveForwardChecking(ctx: SolverContext): Generator<Step, void,
         row: bestRow,
         col,
         prevCol: -1,
-        message: `Retirar (${bestRow + 1}, ${col + 1}) e tentar a próxima candidata.`,
+        message: `Remove (${bestRow + 1}, ${col + 1}) and try the next candidate.`,
       });
 
       if (ctx.metrics.solutions >= target) return;
@@ -112,6 +112,6 @@ export function* solveForwardChecking(ctx: SolverContext): Generator<Step, void,
     row: -1,
     col: -1,
     prevCol: -1,
-    message: ctx.status === 'unsolvable' ? 'Não existe solução para este N.' : 'Busca concluída.',
+    message: ctx.status === 'unsolvable' ? 'No solution exists for this N.' : 'Search complete.',
   });
 }

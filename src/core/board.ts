@@ -1,6 +1,6 @@
 /**
- * Representação canônica: `queens[row] = coluna` (ou -1 se a linha está vazia).
- * Máscaras BigInt permitem índices de diagonais até 2*N-1 sem estourar 32 bits.
+ * Canonical representation: `queens[row] = column` (or -1 if the row is empty).
+ * BigInt masks allow diagonal indices up to 2*N-1 without overflowing 32 bits.
  */
 
 export function emptyBoard(n: number): Int16Array {
@@ -37,7 +37,7 @@ export function popcount(mask: bigint): number {
   return count;
 }
 
-/** Itera pelas colunas presentes na máscara, da menor para a maior. */
+/** Iterates over the columns present in the mask, from lowest to highest. */
 export function* setColumns(mask: bigint): Generator<number> {
   let rest = mask;
   while (rest !== 0n) {
@@ -53,7 +53,7 @@ export function* setColumns(mask: bigint): Generator<number> {
   }
 }
 
-/** Verifica se (row, col) é atacado por alguma rainha já posicionada. */
+/** Checks whether (row, col) is attacked by any already placed queen. */
 export function isSafePlacement(queens: Int16Array, row: number, col: number): boolean {
   for (let r = 0; r < row; r++) {
     const c = queens[r];
@@ -71,7 +71,7 @@ export function isSolution(queens: Int16Array): boolean {
   return true;
 }
 
-/** Número de pares de rainhas que se atacam. */
+/** Number of pairs of queens that attack each other. */
 export function countConflicts(queens: Int16Array): number {
   const cols = new Map<number, number>();
   const d1 = new Map<number, number>();
@@ -90,7 +90,7 @@ export function countConflicts(queens: Int16Array): number {
   return total;
 }
 
-/** Marca com 1 cada linha cuja rainha está em conflito com outra. */
+/** Flags with 1 each row whose queen conflicts with another. */
 export function conflictRows(queens: Int16Array): Uint8Array {
   const n = queens.length;
   const flags = new Uint8Array(n);

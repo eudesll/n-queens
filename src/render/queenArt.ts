@@ -1,7 +1,7 @@
 /**
  * Geometria da rainha Staunton adaptada de "Chess qlt45.svg", de Cburnett
- * (CC BY-SA 3.0, via Wikimedia Commons). As formas são desenhadas como Path2D
- * para permitir recolorir a peça por estado sem carregar arquivos externos.
+ * (CC BY-SA 3.0, via Wikimedia Commons). The shapes are drawn as Path2D
+ * so the piece can be recolored per state without loading external assets.
  */
 
 const VIEWBOX = 45;

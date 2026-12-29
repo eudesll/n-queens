@@ -2,7 +2,7 @@ import { conflictRows, copyBoard, countConflicts, emptyBoard } from '../board';
 import type { SolverContext } from '../solver';
 import type { Step } from '../types';
 
-/** PRNG determinístico (mulberry32) para reproduzir execuções e testar. */
+/** Deterministic PRNG (mulberry32) for reproducible runs and tests. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -14,8 +14,8 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * Busca local para N grande: uma rainha por linha, movendo sempre uma rainha
- * conflitante para a coluna de menor custo, com reinícios aleatórios.
+ * Local search for large N: one queen per row, always moving a queen from a
+ * conflicting row to the lowest-cost column, with random restarts.
  */
 export function* solveMinConflicts(ctx: SolverContext): Generator<Step, void, void> {
   const { n, seed } = ctx.config;
@@ -42,7 +42,7 @@ export function* solveMinConflicts(ctx: SolverContext): Generator<Step, void, vo
     queens[row] = -1;
   }
 
-  /** Quantas outras rainhas atacam a casa (row, col). */
+  /** How many other queens attack square (row, col). */
   function cost(row: number, col: number): number {
     const own = queens[row];
     const ownHere = col === own ? 1 : 0;
@@ -77,7 +77,7 @@ export function* solveMinConflicts(ctx: SolverContext): Generator<Step, void, vo
         prevCol: -1,
         board: copyBoard(queens),
         prevBoard: previousBoard,
-        message: `Estado inicial aleatório com ${conflicts} conflito(s).`,
+        message: `Random initial state with ${conflicts} conflict(s).`,
       });
     } else {
       yield ctx.emit({
@@ -87,7 +87,7 @@ export function* solveMinConflicts(ctx: SolverContext): Generator<Step, void, vo
         prevCol: -1,
         board: copyBoard(queens),
         prevBoard: previousBoard,
-        message: `Reinício #${restart}: novo tabuleiro com ${conflicts} conflito(s).`,
+        message: `Restart #${restart}: new board with ${conflicts} conflict(s).`,
       });
     }
 
@@ -103,14 +103,14 @@ export function* solveMinConflicts(ctx: SolverContext): Generator<Step, void, vo
           col: -1,
           prevCol: -1,
           solution: snapshot,
-          message: `Solução encontrada após ${ctx.metrics.nodes} movimentos e ${restart} reinício(s).`,
+          message: `Solution found after ${ctx.metrics.nodes} moves and ${restart} restart(s).`,
         });
         yield ctx.emit({
           kind: 'done',
           row: -1,
           col: -1,
           prevCol: -1,
-          message: 'Busca concluída.',
+          message: 'Search complete.',
         });
         return;
       }
@@ -146,7 +146,7 @@ export function* solveMinConflicts(ctx: SolverContext): Generator<Step, void, vo
         row,
         col: newCol,
         prevCol,
-        message: `Mover rainha da linha ${row + 1}: coluna ${prevCol + 1} → ${newCol + 1} (${conflicts} conflito(s) restantes).`,
+        message: `Move queen in row ${row + 1}: column ${prevCol + 1} → ${newCol + 1} (${conflicts} conflict(s) remaining).`,
       });
     }
   }
@@ -157,6 +157,6 @@ export function* solveMinConflicts(ctx: SolverContext): Generator<Step, void, vo
     row: -1,
     col: -1,
     prevCol: -1,
-    message: 'Limite de reinícios atingido sem solução.',
+    message: 'Restart limit reached without finding a solution.',
   });
 }

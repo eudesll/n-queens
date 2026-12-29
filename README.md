@@ -1,40 +1,40 @@
-# N-Queens Lab
+# N-Queens
 
-Visualização interativa, passo a passo, da resolução do problema das N-Rainhas com múltiplos algoritmos. O padrão é o tabuleiro clássico de xadrez (8×8), com backtracking; para N grande, o algoritmo min-conflicts resolve até N = 150. Roda inteiramente no navegador e é publicado no GitHub Pages.
+Step-by-step visualization of algorithms for the N-Queens problem, with multiple solving strategies. The default is the standard 8×8 chessboard solved with backtracking; for large boards, min-conflicts handles up to N = 150. Runs entirely in the browser and is published on GitHub Pages.
 
-## Algoritmos
+## Algorithms
 
-| Algoritmo | Ideia | Faixa recomendada |
+| Algorithm | Idea | Recommended range |
 | --- | --- | --- |
-| Backtracking (bitmask) | Tenta colunas linha por linha e desfaz quando há conflito; poda O(1) com máscaras de bits | N ≤ 30 |
-| Forward checking + MRV | Reduz o domínio de colunas das linhas restantes a cada posicionamento e escolhe a linha mais restrita | N ≤ 24 |
-| Min-conflicts | Busca local: move uma rainha conflitante para a coluna de menor custo, com reinícios aleatórios | N ≤ 150 |
-| Força bruta | Gera permutações de colunas e valida só no fim — ilustra o crescimento de N! | N ≤ 9 |
+| Backtracking (bitmask) | Tries columns row by row and undoes choices on conflict; prunes in O(1) with bitmasks | N ≤ 30 |
+| Forward checking + MRV | Narrows candidate columns of remaining rows after each placement and picks the most constrained row | N ≤ 24 |
+| Min-conflicts | Local search: moves a queen from a conflicting row to the lowest-cost column, with random restarts | N ≤ 150 |
+| Brute force | Generates column permutations and validates only at the leaf — illustrates the cost of N! | N ≤ 9 |
 
-## Como funciona
+## How it works
 
-- Cada solver em `src/core/solvers/` é um gerador puro de **passos imutáveis** (`place`, `remove`, `conflict`, `candidates`, `move`, `restart`, `solution`, `done`), sem depender de DOM.
-- `src/engine/solver.worker.ts` executa o solver em um Web Worker e transmite lotes de passos para a página, mantendo a interface responsiva mesmo com N grande.
-- `src/engine/player.ts` mantém um log reversível com checkpoints periódicos, permitindo avançar, voltar e arrastar a timeline.
-- `src/render/canvasRenderer.ts` desenha em Canvas com `devicePixelRatio`, raios de ataque, candidatos, destaques de conflito e interpolação suave dos movimentos (`requestAnimationFrame`).
-- `vite.config.ts` usa `base: './'`, então o build funciona em `https://<usuario>.github.io/n-queens/` sem ajustes de caminho.
+- Each solver in `src/core/solvers/` is a pure generator of **immutable steps** (`place`, `remove`, `conflict`, `candidates`, `move`, `restart`, `solution`, `done`), with no DOM dependency.
+- `src/engine/solver.worker.ts` runs the solver in a Web Worker and streams step batches to the page, keeping the UI responsive even for large N.
+- `src/engine/player.ts` maintains a reversible log with periodic checkpoints, allowing play/pause, stepping, timeline scrubbing, and jumping directly to any solution.
+- `src/render/canvasRenderer.ts` draws to a high-DPI Canvas with attack rays, candidate dots, conflict highlights, and smooth movement interpolation via `requestAnimationFrame` (honors `prefers-reduced-motion`).
+- `vite.config.ts` uses `base: './'`, so the build works at `https://<user>.github.io/n-queens/` with no path configuration.
 
-## Desenvolvimento
+## Development
 
 ```bash
 npm install
-npm run dev       # servidor local
-npm test          # testes dos solvers e da reversibilidade dos passos
-npm run build     # typecheck + build em dist/
-npm run preview   # preview do build
+npm run dev       # local dev server
+npm test          # solver and step-reversibility tests
+npm run build     # typecheck + production build into dist/
+npm run preview   # preview the production build
 ```
 
-A publicação no GitHub Pages é feita automaticamente pelo workflow `.github/workflows/deploy.yml`: a cada push em `main`/`master` ele roda os testes, gera `dist/` e publica o resultado na branch `gh-pages` (fonte do Pages em **Settings → Pages → Source: gh-pages branch**). O site fica disponível em `https://<usuario>.github.io/n-queens/`.
+Publishing to GitHub Pages is automated by `.github/workflows/deploy.yml`: every push to `main`/`master` runs the tests, builds `dist/`, and publishes it to the `gh-pages` branch (the Pages source in **Settings → Pages → Source: gh-pages branch**). The site is available at `https://<user>.github.io/n-queens/`.
 
-## Atalhos
+## Shortcuts
 
-`Espaço` reproduz/pausa · `←` / `→` passo anterior/próximo · `R` volta ao início.
+`Space` play/pause · `←` / `→` previous/next step · `R` back to start.
 
-## Créditos
+## Credits
 
-A geometria da peça da rainha (rainha Staunton) é adaptada de [Chess qlt45.svg](https://commons.wikimedia.org/wiki/File:Chess_qlt45.svg), de Cburnett, sob licença [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+The Staunton queen geometry is adapted from [Chess qlt45.svg](https://commons.wikimedia.org/wiki/File:Chess_qlt45.svg) by Cburnett, licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

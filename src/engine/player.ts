@@ -9,9 +9,8 @@ interface Checkpoint {
 }
 
 /**
- * Log de passos reversível. Mantém o estado atual do tabuleiro e checkpoints
- * periódicos para permitir navegação livre na timeline sem guardar um
- * snapshot completo a cada passo.
+ * Reversible step log. Keeps the current board state and periodic checkpoints
+ * so the timeline can be scrubbed freely without storing a full snapshot per step.
  */
 export class Player {
   private steps: Step[] = [];
@@ -95,7 +94,7 @@ export class Player {
     return this.summary;
   }
 
-  /** `position` é 0..total, enquanto `cursor` é -1..total-1. */
+  /** `position` is 0..total, while `cursor` is -1..total-1. */
   stepForward(): boolean {
     return this.seek(this.cursor + 2);
   }
@@ -104,7 +103,7 @@ export class Player {
     return this.seek(this.cursor);
   }
 
-  /** Posiciona o cursor no passo `target` (0 = estado inicial, total = último passo). */
+  /** Moves the cursor to step `target` (0 = initial state, total = last step). */
   seek(target: number): boolean {
     const clamped = Math.max(-1, Math.min(this.steps.length - 1, target - 1));
     if (clamped === this.cursor) return false;
